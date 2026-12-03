@@ -42,7 +42,7 @@ public class ConsultarEventoService implements ConsultarEventoUseCase {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Evento", eventoId));
 
         var classificacao = ClassificacaoDeLotes.de(
-                loteRepository.listarPorEvento(evento.getId()), LocalDateTime.now(clock));
+                evento, loteRepository.listarPorEvento(evento.getId()), LocalDateTime.now(clock));
 
         var lotes = classificacao.lotesOrdenados().stream()
                 .map(lote -> new DetalheEvento.LoteDisponivel(

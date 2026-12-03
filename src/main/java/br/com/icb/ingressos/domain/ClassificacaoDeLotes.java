@@ -35,7 +35,23 @@ public final class ClassificacaoDeLotes {
         this.proximaAbertura = proximaAbertura;
     }
 
-    public static ClassificacaoDeLotes de(Collection<Lote> lotes, LocalDateTime agora) {
+    /**
+     * Classificação dos lotes de um evento. Evento cancelado ou que já ocorreu não
+     * vende: todos os lotes ficam {@code ENCERRADO}, mesmo com estoque e janela abertos.
+     */
+    public static ClassificacaoDeLotes de(Evento evento, Collection<Lote> lotes, LocalDateTime agora) {
+        Validacao.exigir(evento, "evento");
+        var classificacao = de(lotes, agora);
+        if (!evento.cancelado() && !evento.jaOcorreu(agora)) {
+            return classificacao;
+        }
+        var encerrados = new LinkedHashMap<Long, StatusLote>();
+        classificacao.lotesOrdenados.forEach(lote -> encerrados.put(lote.getId(), StatusLote.ENCERRADO));
+        return new ClassificacaoDeLotes(classificacao.lotesOrdenados, null, encerrados, null);
+    }
+
+    /** Só estoque e janela de vendas. Os casos de uso devem considerar também o evento. */
+    static ClassificacaoDeLotes de(Collection<Lote> lotes, LocalDateTime agora) {
         Validacao.exigir(lotes, "lotes");
         Validacao.exigir(agora, "agora");
 

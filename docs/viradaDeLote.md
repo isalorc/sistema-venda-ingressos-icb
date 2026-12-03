@@ -78,7 +78,7 @@ Calculado, nunca persistido.
 |---|---|---|
 | `A_VENDA` | é o lote ativo do evento | **sim** |
 | `AGENDADO` | `inicioVendas` no futuro | não — "abre em DD/MM" |
-| `ENCERRADO` | `fimVendas` no passado | não — "encerrado" |
+| `ENCERRADO` | `fimVendas` no passado, ou evento cancelado / já ocorrido | não — "encerrado" |
 | `ESGOTADO` | `quantidadeDisponivel == 0` e dentro da janela | não — "esgotado" |
 | `NA_FILA` | tem estoque e está na janela, mas não é o primeiro da fila | não |
 
@@ -141,6 +141,7 @@ O detalhe por lote o admin obtém pelo `GET /api/eventos/{id}` público.
 | Reserva do último ingresso do ativo expira (RN-2) | Job repõe estoque; lote volta a `A_VENDA` na requisição seguinte. Zero código novo. |
 | `fimVendas` do ativo passa durante o checkout | `POST /api/compras` responde `409` "vendas encerradas". |
 | Lote sem datas entre lotes com datas | Sempre dentro da janela; entra na fila só por ordem e estoque. |
+| Evento já ocorreu (passou de `dataFim`, ou de `dataHora` se não há fim) ou foi cancelado | Todos os lotes ficam `ENCERRADO` e `statusVendas: "ENCERRADA"`. `POST /api/compras` responde `409`. |
 | Janelas sobrepostas | Não é erro. O primeiro da fila (menor `id`) que passa nas 3 condições vence. |
 
 ## 7. Fora de escopo
