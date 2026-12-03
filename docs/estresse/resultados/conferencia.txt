@@ -1,0 +1,7 @@
+-- evento | lote | rodadas | total | restantes | ocupados | pedidos | 
+   Estresse 1 - ultimo ingresso | Lote unico | 10 | 10 | 0 | 10 | 10 | 
+   Estresse 2 - virada de lote | 1o Lote | 1 | 50 | 0 | 50 | 50 | 
+   Estresse 2 - virada de lote | 2o Lote | 1 | 200 | 50 | 150 | 150 | 
+   Estresse 3 - carga | Lote unico | 1 | 3000 | 2420 | 580 | 580 | 
+-- lotes_com_estoque_negativo | lotes_com_estoque_errado | lotes_vendidos_a_mais | pedidos_sem_ingresso | 
+   0 | 0 | 0 | 0 | 

@@ -1,0 +1,294 @@
+{
+  "metrics": {
+    "iteration_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 3026.0140637166464,
+        "med": 3023.41655,
+        "p(95)": 3699.073889999999,
+        "p(99)": 3874.263082,
+        "max": 3984.3831
+      }
+    },
+    "http_req_duration{expected_response:true}": {
+      "values": {
+        "med": 3.3949,
+        "p(95)": 9.885000000000003,
+        "p(99)": 15.900327999999933,
+        "max": 577.9808,
+        "avg": 4.6324162588456
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "vus_max": {
+      "contains": "default",
+      "values": {
+        "value": 200,
+        "min": 200,
+        "max": 200
+      },
+      "type": "gauge"
+    },
+    "iterations": {
+      "contains": "default",
+      "values": {
+        "rate": 32.96423665343728,
+        "count": 5548
+      },
+      "type": "counter"
+    },
+    "data_received": {
+      "contains": "data",
+      "values": {
+        "count": 8631766,
+        "rate": 51286.874037688125
+      },
+      "type": "counter"
+    },
+    "http_req_duration{name:GET /api/eventos/{id}}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 46.9921,
+        "avg": 2.258941005767842,
+        "med": 2.1708999999999996,
+        "p(95)": 4.489339999999999,
+        "p(99)": 5.362726999999988
+      },
+      "thresholds": {
+        "p(95)<1000": {
+          "ok": true
+        }
+      }
+    },
+    "vus": {
+      "values": {
+        "value": 1,
+        "min": 0,
+        "max": 200
+      },
+      "type": "gauge",
+      "contains": "default"
+    },
+    "data_sent": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 1162722,
+        "rate": 6908.479302479795
+      }
+    },
+    "http_req_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 9.885000000000003,
+        "p(99)": 15.900327999999933,
+        "max": 577.9808,
+        "avg": 4.6324162588456,
+        "med": 3.3949
+      }
+    },
+    "http_req_connecting": {
+      "values": {
+        "avg": 0.010099386136925572,
+        "med": 0,
+        "p(95)": 0,
+        "p(99)": 0.5099599999999996,
+        "max": 1.5971
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "compras_confirmadas": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 580,
+        "rate": 3.446153074800581
+      }
+    },
+    "tempo_da_compra": {
+      "contains": "time",
+      "values": {
+        "avg": 7.746398448275857,
+        "med": 6.22185,
+        "p(95)": 16.753159999999998,
+        "p(99)": 18.863118000000007,
+        "max": 26.8195
+      },
+      "type": "trend"
+    },
+    "http_req_tls_handshaking": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 0,
+        "p(99)": 0,
+        "max": 0,
+        "avg": 0,
+        "med": 0
+      }
+    },
+    "http_req_blocked": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 0.011785787364651721,
+        "med": 0,
+        "p(95)": 0,
+        "p(99)": 0.5267439999999999,
+        "max": 1.5971
+      }
+    },
+    "http_req_receiving": {
+      "contains": "time",
+      "values": {
+        "avg": 0.7965677721885918,
+        "med": 0,
+        "p(95)": 3.52672,
+        "p(99)": 5.850303999999993,
+        "max": 14.0068
+      },
+      "type": "trend"
+    },
+    "http_req_failed": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 11729
+      },
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_duration{name:POST /api/compras}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 7.746398448275857,
+        "med": 6.22185,
+        "p(95)": 16.753159999999998,
+        "p(99)": 18.863118000000007,
+        "max": 26.8195
+      },
+      "thresholds": {
+        "p(95)<1000": {
+          "ok": true
+        }
+      }
+    },
+    "http_reqs": {
+      "values": {
+        "count": 11729,
+        "rate": 69.68953347299313
+      },
+      "type": "counter",
+      "contains": "default"
+    },
+    "http_req_sending": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 0,
+        "p(95)": 0,
+        "p(99)": 0.3227719999999999,
+        "max": 5.7401,
+        "avg": 0.006288353653337882
+      }
+    },
+    "http_req_waiting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 3.829560133003657,
+        "med": 2.3936,
+        "p(95)": 8.6493,
+        "p(99)": 15.130375999999998,
+        "max": 577.9808
+      }
+    },
+    "checks": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 1,
+        "passes": 11096,
+        "fails": 0
+      }
+    },
+    "erros_inesperados": {
+      "thresholds": {
+        "count==0": {
+          "ok": true
+        }
+      },
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 0,
+        "rate": 0
+      }
+    },
+    "http_req_duration{name:GET /api/eventos}": {
+      "thresholds": {
+        "p(95)<1000": {
+          "ok": true
+        }
+      },
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 5.715816925018044,
+        "med": 5.82845,
+        "p(95)": 10.349624999999998,
+        "p(99)": 13.00633699999999,
+        "max": 46.9921
+      }
+    }
+  },
+  "root_group": {
+    "name": "",
+    "path": "",
+    "id": "d41d8cd98f00b204e9800998ecf8427e",
+    "groups": [],
+    "checks": [
+      {
+        "passes": 5548,
+        "fails": 0,
+        "name": "lista abriu",
+        "path": "::lista abriu",
+        "id": "6a1666f36fd427fc262059c8efff8c6a"
+      },
+      {
+        "id": "ddcef0c371356c6507da5d335c705d01",
+        "passes": 5548,
+        "fails": 0,
+        "name": "evento abriu",
+        "path": "::evento abriu"
+      }
+    ]
+  },
+  "options": {
+    "summaryTrendStats": [
+      "avg",
+      "med",
+      "p(95)",
+      "p(99)",
+      "max"
+    ],
+    "summaryTimeUnit": "",
+    "noColor": false
+  },
+  "state": {
+    "isStdErrTTY": false,
+    "testRunDurationMs": 168303.6091,
+    "isStdOutTTY": false
+  }
+}
