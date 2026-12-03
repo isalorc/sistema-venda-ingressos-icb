@@ -174,7 +174,8 @@ Enviados e recebidos como **string em maiúsculas**, exatamente assim:
 `CARTAO` sem cedilha. Valor fora da lista → **400**.
 
 **Virada de lote:** só o lote `A_VENDA` é comprável. Quando ele esgota ou seu
-`fimVendas` passa, o próximo lote (por ordem de criação) assume. Detalhe em
+`fimVendas` passa, o próximo lote (por ordem de criação) assume. Evento cancelado
+ou que já ocorreu tem todos os lotes `ENCERRADO`. Detalhe em
 [`viradaDeLote.md`](viradaDeLote.md).
 
 ---
@@ -427,6 +428,68 @@ Os campos do item acima, mais o pagamento e os ingressos:
 
 **Erros:** `401` `mensagem: "E-mail ou senha inválidos."` · `422` corpo inválido.
 
+### `GET /api/admin/painel?dias=30` *(requer token)*
+
+Acompanhamento de vendas (RF-35). `dias` vai de 1 a 365 (padrão 30), em dias
+corridos contando hoje.
+
+**200:**
+
+```json
+{
+  "dias": 30,
+  "atual": {
+    "arrecadado": 150.00, "ingressosVendidos": 3, "pedidosPagos": 2,
+    "pedidosPendentes": 0, "pedidosExpirados": 0, "pedidosCancelados": 0
+  },
+  "anterior": {
+    "arrecadado": 0, "ingressosVendidos": 0, "pedidosPagos": 0,
+    "pedidosPendentes": 0, "pedidosExpirados": 0, "pedidosCancelados": 0
+  },
+  "vendasPorDia": [{ "data": "2026-11-28", "arrecadado": 150.00, "ingressos": 3 }],
+  "eventos": [
+    {
+      "id": 1, "nome": "Congresso", "dataHora": "2026-12-20T19:00:00",
+      "statusVendas": "A_VENDA", "capacidade": 200, "vendidos": 4, "reservados": 0
+    }
+  ],
+  "pedidosRecentes": [
+    {
+      "id": 5, "dataPedido": "2026-11-28T09:56:00", "nomeCliente": "Ana Ribeiro",
+      "nomeEvento": "Congresso", "quantidadeIngressos": 2, "valorTotal": 100.00,
+      "status": "PAGO"
+    }
+  ]
+}
+```
+
+- Os números do período usam a **data do pedido**. `arrecadado` e
+  `ingressosVendidos` contam só pedidos pagos.
+- `anterior` cobre os `dias` imediatamente anteriores, até o mesmo horário.
+- `vendasPorDia` traz todos os dias do período; dia sem venda vem zerado.
+- `eventos` é a situação de **agora**, sem filtro de período e sem os cancelados.
+- `pedidosRecentes`: até 8 do período. `nomeEvento` é `null` em pedidos antigos
+  cujo lote não pôde ser recuperado.
+- Reserva vencida já conta como `EXPIRADO`, mesmo antes de o job passar.
+
+**Erros:** `401` sem token · `4xx` `dias` fora do limite.
+
+### `GET /api/admin/sistema` *(requer token)*
+
+Saúde da API (RF-36). Tráfego das rotas `/api/**` acumulado desde que a
+aplicação subiu (zera ao reiniciar).
+
+**200:**
+
+```json
+{
+  "status": "UP", "bancoDeDados": "UP", "noArHaSegundos": 3900,
+  "requisicoes": 120, "errosServidor": 0, "tempoMedioMs": 55
+}
+```
+
+`bancoDeDados` é `null` no perfil `dev` (persistência em memória).
+
 ### `GET /api/admin/eventos` *(requer token)*
 
 Lista **todos** os eventos do painel — inclusive os **sem lote**, os **já
@@ -471,7 +534,7 @@ Array vazio se não houver eventos.
 - `ingressosTotais` / `ingressosDisponiveis` = soma de todos os lotes; a diferença
   é o que já foi reservado ou vendido.
 - `statusVendas`: `A_VENDA` (vendendo) · `AGENDADA` (esperando um lote abrir) ·
-  `ENCERRADA` (nada a vender — inclusive sem lote).
+  `ENCERRADA` (nada a vender — inclusive sem lote, cancelado ou já ocorrido).
 - `cancelado: true` → evento cancelado (segue aqui no painel; some da vitrine).
 - Status por lote e janela de vendas: `GET /api/eventos/{id}` (público).
 

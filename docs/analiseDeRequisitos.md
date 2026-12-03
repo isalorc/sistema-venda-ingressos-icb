@@ -124,7 +124,14 @@ Escopo do MVP (abordagem incremental — ver `regrasDeNegocio.md`):
 |---|---|---|---|
 | **RF-27** | O sistema deve permitir validar um ingresso pelo código QR na entrada do evento, marcando-o como `UTILIZADO` e impedindo reuso. | W | `StatusIngresso.UTILIZADO` |
 
-### 2.8. Rastreabilidade caso de uso → requisitos
+### 2.8. Acompanhamento (observabilidade do Administrador)
+
+| ID | Requisito | Prioridade | Origem |
+|---|---|---|---|
+| **RF-35** | O sistema deve exibir ao Administrador um **painel de vendas** por período (arrecadação, ingressos vendidos, situação dos pedidos, vendas por dia e últimos pedidos) e a **ocupação atual** de cada evento. | S | UC11 |
+| **RF-36** | O painel deve mostrar a **saúde do sistema**: situação da API e do banco, tempo no ar, requisições, tempo médio de resposta e erros. | S | UC11 / RNF-25 |
+
+### 2.9. Rastreabilidade caso de uso → requisitos
 
 | Caso de uso | Requisitos |
 |---|---|
@@ -138,6 +145,7 @@ Escopo do MVP (abordagem incremental — ver `regrasDeNegocio.md`):
 | UC8 Receber confirmação de pagamento | RF-11 … RF-16 |
 | UC9 Criar conta / entrar (Cliente) | RF-28 … RF-31 |
 | UC10 Consultar meus pedidos e ingressos | RF-32, RF-33, RF-34 |
+| UC11 Acompanhar vendas e sistema (Admin) | RF-35, RF-36 |
 
 ---
 
@@ -245,5 +253,5 @@ Escopo do MVP (abordagem incremental — ver `regrasDeNegocio.md`):
 - Boleto como método de pagamento (evolução de RN-3).
 - Check-in/validação de ingresso na portaria (RF-27).
 - Reembolso/estorno, cupons de desconto, meia-entrada.
-- Relatórios financeiros e dashboards administrativos.
+- Relatórios financeiros e exportação de dados (o painel de acompanhamento está em RF-35).
 - Aplicativo mobile.

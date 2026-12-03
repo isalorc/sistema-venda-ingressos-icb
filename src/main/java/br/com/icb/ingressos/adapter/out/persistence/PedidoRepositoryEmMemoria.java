@@ -41,6 +41,11 @@ class PedidoRepositoryEmMemoria extends RepositorioEmMemoria<Pedido> implements 
     }
 
     @Override
+    public List<Pedido> listarCriadosDesde(LocalDateTime inicio) {
+        return filtrar(pedido -> !pedido.getDataPedido().isBefore(inicio));
+    }
+
+    @Override
     protected Long id(Pedido pedido) {
         return pedido.getId();
     }
