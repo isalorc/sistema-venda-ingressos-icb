@@ -12,4 +12,6 @@ interface PedidoJpaRepository extends JpaRepository<PedidoJpa, Long> {
     List<PedidoJpa> findByUsuarioIdOrderByDataPedidoDescIdDesc(Long usuarioId);
 
     List<PedidoJpa> findByStatusAndDataPedidoBefore(StatusPedido status, LocalDateTime limite);
+
+    List<PedidoJpa> findByDataPedidoGreaterThanEqual(LocalDateTime inicio);
 }

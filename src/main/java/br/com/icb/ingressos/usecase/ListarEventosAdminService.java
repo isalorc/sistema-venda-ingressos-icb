@@ -59,6 +59,6 @@ public class ListarEventosAdminService implements ListarEventosAdminUseCase {
                 lotes.size(),
                 lotes.stream().mapToInt(Lote::getQuantidadeTotal).sum(),
                 lotes.stream().mapToInt(Lote::getQuantidadeDisponivel).sum(),
-                ClassificacaoDeLotes.de(lotes, agora).statusVendas());
+                ClassificacaoDeLotes.de(evento, lotes, agora).statusVendas());
     }
 }

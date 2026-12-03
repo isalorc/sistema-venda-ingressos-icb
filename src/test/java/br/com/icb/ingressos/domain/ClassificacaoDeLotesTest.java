@@ -131,4 +131,39 @@ class ClassificacaoDeLotesTest {
         assertThat(c.ativoEh(11L)).isTrue();
         assertThat(c.statusDe(12L)).isEqualTo(StatusLote.AGENDADO);
     }
+
+    @Test
+    void eventoQueJaOcorreuEncerraTodosOsLotesMesmoComEstoque() {
+        var passado = Evento.reconstituir(1L, "Retiro", null, AGORA.minusDays(1));
+
+        var c = ClassificacaoDeLotes.de(passado,
+                List.of(lote(10, 40), lote(11, 40), lote(12, 40, AGORA.plusDays(1), null)), AGORA);
+
+        assertThat(c.ativo()).isEmpty();
+        assertThat(c.ativoOuProximo()).isEmpty();
+        assertThat(c.proximaAbertura()).isEmpty();
+        assertThat(List.of(c.statusDe(10L), c.statusDe(11L), c.statusDe(12L)))
+                .containsOnly(StatusLote.ENCERRADO);
+        assertThat(c.statusVendas()).isEqualTo(StatusVendas.ENCERRADA);
+    }
+
+    @Test
+    void eventoCanceladoEncerraTodosOsLotes() {
+        var cancelado = Evento.reconstituir(1L, "Retiro", null, AGORA.plusDays(10), null, null, AGORA);
+
+        var c = ClassificacaoDeLotes.de(cancelado, List.of(lote(10, 40)), AGORA);
+
+        assertThat(c.statusDe(10L)).isEqualTo(StatusLote.ENCERRADO);
+        assertThat(c.statusVendas()).isEqualTo(StatusVendas.ENCERRADA);
+    }
+
+    @Test
+    void eventoEmAndamentoContinuaVendendoAteOTermino() {
+        var emAndamento = Evento.reconstituir(1L, "Congresso", null, AGORA.minusDays(1),
+                AGORA.plusDays(1), null, null);
+
+        var c = ClassificacaoDeLotes.de(emAndamento, List.of(lote(10, 40)), AGORA);
+
+        assertThat(c.statusDe(10L)).isEqualTo(StatusLote.A_VENDA);
+    }
 }

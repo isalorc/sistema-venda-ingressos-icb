@@ -174,7 +174,8 @@ Enviados e recebidos como **string em maiúsculas**, exatamente assim:
 `CARTAO` sem cedilha. Valor fora da lista → **400**.
 
 **Virada de lote:** só o lote `A_VENDA` é comprável. Quando ele esgota ou seu
-`fimVendas` passa, o próximo lote (por ordem de criação) assume. Detalhe em
+`fimVendas` passa, o próximo lote (por ordem de criação) assume. Evento cancelado
+ou que já ocorreu tem todos os lotes `ENCERRADO`. Detalhe em
 [`viradaDeLote.md`](viradaDeLote.md).
 
 ---
@@ -293,7 +294,8 @@ pedido/pagamento pendentes e devolve os dados de pagamento. A reserva expira em
 
 - `valorTotal` = preço do lote × quantidade de participantes.
 - `qrCodePix` vem preenchido só para `PIX`; para `CARTAO` é `null`.
-- `urlPagamento` sempre vem, mas hoje é **sintética** (gateway fake) — ver [§9](#9-lacunas-conhecidas).
+- `urlPagamento` sempre vem. Com o Mercado Pago, `qrCodePix` é `null` e o PIX também é pago pela `urlPagamento`. Os valores acima são do gateway fake — ver [§9](#9-lacunas-conhecidas).
+- **503** quando o gateway não responde: a reserva é desfeita e o cliente pode tentar de novo.
 - **O `loteId` tem de ser o lote à venda (`A_VENDA`).** Comprar de lote agendado,
   encerrado ou na fila → `409`.
 - O limite de 5 por pedido é configurável no backend
@@ -427,6 +429,68 @@ Os campos do item acima, mais o pagamento e os ingressos:
 
 **Erros:** `401` `mensagem: "E-mail ou senha inválidos."` · `422` corpo inválido.
 
+### `GET /api/admin/painel?dias=30` *(requer token)*
+
+Acompanhamento de vendas (RF-35). `dias` vai de 1 a 365 (padrão 30), em dias
+corridos contando hoje.
+
+**200:**
+
+```json
+{
+  "dias": 30,
+  "atual": {
+    "arrecadado": 150.00, "ingressosVendidos": 3, "pedidosPagos": 2,
+    "pedidosPendentes": 0, "pedidosExpirados": 0, "pedidosCancelados": 0
+  },
+  "anterior": {
+    "arrecadado": 0, "ingressosVendidos": 0, "pedidosPagos": 0,
+    "pedidosPendentes": 0, "pedidosExpirados": 0, "pedidosCancelados": 0
+  },
+  "vendasPorDia": [{ "data": "2026-11-28", "arrecadado": 150.00, "ingressos": 3 }],
+  "eventos": [
+    {
+      "id": 1, "nome": "Congresso", "dataHora": "2026-12-20T19:00:00",
+      "statusVendas": "A_VENDA", "capacidade": 200, "vendidos": 4, "reservados": 0
+    }
+  ],
+  "pedidosRecentes": [
+    {
+      "id": 5, "dataPedido": "2026-11-28T09:56:00", "nomeCliente": "Ana Ribeiro",
+      "nomeEvento": "Congresso", "quantidadeIngressos": 2, "valorTotal": 100.00,
+      "status": "PAGO"
+    }
+  ]
+}
+```
+
+- Os números do período usam a **data do pedido**. `arrecadado` e
+  `ingressosVendidos` contam só pedidos pagos.
+- `anterior` cobre os `dias` imediatamente anteriores, até o mesmo horário.
+- `vendasPorDia` traz todos os dias do período; dia sem venda vem zerado.
+- `eventos` é a situação de **agora**, sem filtro de período e sem os cancelados.
+- `pedidosRecentes`: até 8 do período. `nomeEvento` é `null` em pedidos antigos
+  cujo lote não pôde ser recuperado.
+- Reserva vencida já conta como `EXPIRADO`, mesmo antes de o job passar.
+
+**Erros:** `401` sem token · `4xx` `dias` fora do limite.
+
+### `GET /api/admin/sistema` *(requer token)*
+
+Saúde da API (RF-36). Tráfego das rotas `/api/**` acumulado desde que a
+aplicação subiu (zera ao reiniciar).
+
+**200:**
+
+```json
+{
+  "status": "UP", "bancoDeDados": "UP", "noArHaSegundos": 3900,
+  "requisicoes": 120, "errosServidor": 0, "tempoMedioMs": 55
+}
+```
+
+`bancoDeDados` é `null` no perfil `dev` (persistência em memória).
+
 ### `GET /api/admin/eventos` *(requer token)*
 
 Lista **todos** os eventos do painel — inclusive os **sem lote**, os **já
@@ -471,7 +535,7 @@ Array vazio se não houver eventos.
 - `ingressosTotais` / `ingressosDisponiveis` = soma de todos os lotes; a diferença
   é o que já foi reservado ou vendido.
 - `statusVendas`: `A_VENDA` (vendendo) · `AGENDADA` (esperando um lote abrir) ·
-  `ENCERRADA` (nada a vender — inclusive sem lote).
+  `ENCERRADA` (nada a vender — inclusive sem lote, cancelado ou já ocorrido).
 - `cancelado: true` → evento cancelado (segue aqui no painel; some da vitrine).
 - Status por lote e janela de vendas: `GET /api/eventos/{id}` (público).
 
@@ -576,6 +640,14 @@ Substitui os dados editáveis do lote.
 **200** com o evento no shape do detalhe.
 **404** evento/lote inexistente · **409** evento cancelado **ou** tentou reduzir `quantidadeTotal` · **422** janela inconsistente.
 
+### `POST /api/admin/eventos/{eventoId}/lotes/{loteId}/encerramento` *(requer token)*
+
+Encerra as vendas do lote **na hora**, mesmo com ingresso sobrando (preenche
+`fimVendas`). O próximo lote da fila assume. Reservas e vendas já feitas não mudam.
+Sem corpo. Para reabrir, edite o lote e limpe o `fimVendas`.
+
+**200** com o evento no shape do detalhe · **404** inexistente · **409** lote agendado ou já encerrado.
+
 ### `DELETE /api/admin/eventos/{eventoId}/lotes/{loteId}` *(requer token)*
 
 Apaga o lote e seus ingressos. Permitida **só se nenhum ingresso do lote está
@@ -666,11 +738,13 @@ sabendo disso.
 - **Retomar o pagamento.** O detalhe do pedido não devolve de novo
   `urlPagamento`/`qrCodePix`; se o cliente sair da tela de pagamento, o pedido
   pendente expira em 15 min e ele compra de novo.
-- **Gateway de pagamento é fake.** `urlPagamento`
-  (`https://pagamento.fake/checkout/...`) e `qrCodePix` (`00020126FAKE-PIX-...`)
-  são sintéticos — não abrem checkout real nem geram PIX pagável. A integração
-  com o Mercado Pago (sandbox) é o **último** passo do backend. Construa a tela
-  de pagamento com placeholders realistas; a forma da resposta não deve mudar.
+- **Gateway de pagamento: Mercado Pago em modo de teste, ou fake.** Com
+  `app.mercadopago.access-token` preenchido, `urlPagamento` abre o Checkout Pro do
+  Mercado Pago (cartão ou PIX) e `qrCodePix` vem `null`. O backend consulta o
+  Mercado Pago a cada 10 s e confirma o pedido sozinho (RF-37). Sem token, o
+  gateway é fake: `urlPagamento` e `qrCodePix` são sintéticos e a aprovação depende
+  de chamar o webhook à mão. O webhook no formato do Mercado Pago ainda não existe:
+  exige endereço público.
 - **E-mail é um stub.** O envio do ingresso/QR por e-mail só grava um log no
   servidor — o cliente não recebe nada. Não prometa o e-mail como canal único
   no texto da UI ainda.

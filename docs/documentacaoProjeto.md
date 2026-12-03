@@ -100,10 +100,14 @@ Detalhe em [`ia/agent.md`](ia/agent.md).
 
 Arquivos editáveis no [draw.io](https://app.diagrams.net):
 
+Para o relatório, exporte cada página em **PDF ou SVG** (Arquivo → Exportar como), que mantém o texto nítido com zoom; em PNG, use zoom de 300%.
+
 | Arquivo | Conteúdo |
 |---|---|
 | [`casoUsoEArquitetura.drawio`](casoUsoEArquitetura.drawio) | Páginas "Casos de Uso" (UC1 a UC10, incluindo conta e área do cliente) e "Arquitetura Hexagonal". |
 | [`diagramaSequencia.drawio`](diagramaSequencia.drawio) | Fluxo sequencial da compra (`POST /api/compras`): token do cliente, bloqueio do lote, reserva de N ingressos e cobrança. |
+| [`diagramaClasses.drawio`](diagramaClasses.drawio) | Diagrama de classes UML em 4 páginas, cada uma do tamanho de uma figura em A4 retrato: A. entidades do domínio e relações; B. enums, `Telefone`, `ClassificacaoDeLotes` e exceções; C. casos de uso do fluxo de compra e da área do cliente com seus serviços; D. portas de saída. |
+| [`processoVenda.drawio`](processoVenda.drawio) | Processo de venda em BPMN com raias verticais (Cliente, Administrador, Sistema e Gateway de pagamento), em 2 páginas ligadas por evento de link: parte 1, publicação do evento e pedido; parte 2, pagamento e desfecho (aprovado, recusado ou reserva expirada). |
 | [`entidadeRelacional.drawio`](entidadeRelacional.drawio) | Modelo entidade-relacionamento conforme as migrações V1 a V4, com as colunas novas da área do cliente destacadas. |
 
 ## 8. Modelo de dados (ER simplificado)

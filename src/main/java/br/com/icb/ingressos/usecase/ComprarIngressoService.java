@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.icb.ingressos.domain.ClassificacaoDeLotes;
+import br.com.icb.ingressos.domain.Evento;
 import br.com.icb.ingressos.domain.Ingresso;
 import br.com.icb.ingressos.domain.Lote;
 import br.com.icb.ingressos.domain.Pagamento;
@@ -85,8 +86,8 @@ public class ComprarIngressoService implements ComprarIngressoUseCase {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente", comando.usuarioId()));
         var lote = loteRepository.buscarPorIdComBloqueio(comando.loteId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Lote", comando.loteId()));
-        garantirEventoAtivo(lote.getEventoId());
-        garantirQueEhOLoteAtivo(lote);
+        var evento = buscarEventoAtivo(lote.getEventoId());
+        garantirQueEhOLoteAtivo(evento, lote);
         var quantidade = participantes.size();
         if (lote.getQuantidadeDisponivel() < quantidade) {
             throw new QuantidadeIndisponivelException(lote.getQuantidadeDisponivel());
@@ -130,24 +131,26 @@ public class ComprarIngressoService implements ComprarIngressoUseCase {
         return participantes.stream().map(String::strip).toList();
     }
 
-    private void garantirEventoAtivo(Long eventoId) {
+    private Evento buscarEventoAtivo(Long eventoId) {
         var evento = eventoRepository.buscarPorId(eventoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Evento", eventoId));
         if (evento.cancelado()) {
             throw new TransicaoInvalidaException("As vendas deste evento foram encerradas.");
         }
+        return evento;
     }
 
     /**
      * Virada de lote ({@code docs/viradaDeLote.md}): só o lote ativo do evento
-     * vende. Recusa compras de lote agendado, encerrado ou ainda na fila. O lote
+     * vende. Recusa compras de lote agendado, encerrado (inclusive porque o evento
+     * já ocorreu) ou ainda na fila. O lote
      * travado entra na classificação com o estoque recém-lido.
      */
-    private void garantirQueEhOLoteAtivo(Lote loteTravado) {
+    private void garantirQueEhOLoteAtivo(Evento evento, Lote loteTravado) {
         var outrosLotes = loteRepository.listarPorEvento(loteTravado.getEventoId()).stream()
                 .filter(lote -> !Objects.equals(lote.getId(), loteTravado.getId()));
         var lotesDoEvento = Stream.concat(Stream.of(loteTravado), outrosLotes).toList();
-        var classificacao = ClassificacaoDeLotes.de(lotesDoEvento, agora());
+        var classificacao = ClassificacaoDeLotes.de(evento, lotesDoEvento, agora());
         if (classificacao.ativoEh(loteTravado.getId())) {
             return;
         }

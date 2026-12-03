@@ -4,20 +4,18 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import br.com.icb.ingressos.domain.enums.MetodoPagamento;
 import br.com.icb.ingressos.ports.out.GatewayPagamentoPort;
 
 /**
- * Implementação <em>fake</em> do gateway de pagamento para o MVP (Épico 6.1).
+ * Implementação <em>fake</em> do gateway de pagamento, usada quando não há
+ * credencial do Mercado Pago ({@code config/PagamentoConfig}).
  *
  * <p>Não conversa com nenhum provedor: gera uma referência aleatória e devolve
  * dados de pagamento sintéticos. A confirmação do resultado é simulada chamando
- * o webhook ({@code POST /api/webhooks/pagamento}) manualmente. A integração real
- * com o Mercado Pago (sandbox) entra em épico posterior e substitui este bean.
+ * o webhook ({@code POST /api/webhooks/pagamento}) manualmente.
  */
-@Component
 public class GatewayPagamentoFake implements GatewayPagamentoPort {
 
     private static final Logger log = LoggerFactory.getLogger(GatewayPagamentoFake.class);
@@ -33,5 +31,11 @@ public class GatewayPagamentoFake implements GatewayPagamentoPort {
                 ? "00020126FAKE-PIX-" + referencia
                 : null;
         return new CobrancaCriada(referencia, urlPagamento, qrCodePix);
+    }
+
+    /** O fake nunca é pago sozinho: a aprovação vem do webhook chamado à mão. */
+    @Override
+    public boolean cobrancaPaga(String referenciaGateway) {
+        return false;
     }
 }

@@ -16,7 +16,7 @@ public enum StatusLote {
     /** {@code inicioVendas} no futuro: ainda não abriu. */
     AGENDADO,
 
-    /** {@code fimVendas} no passado: vendas encerradas. */
+    /** {@code fimVendas} no passado, ou evento cancelado / já ocorrido: vendas encerradas. */
     ENCERRADO,
 
     /** Sem estoque, dentro da janela de vendas. */

@@ -6,6 +6,7 @@ import br.com.icb.ingressos.domain.exception.LoteIndisponivelException;
 import br.com.icb.ingressos.domain.exception.QuantidadeIndisponivelException;
 import br.com.icb.ingressos.domain.exception.RecursoNaoEncontradoException;
 import br.com.icb.ingressos.domain.exception.TransicaoInvalidaException;
+import br.com.icb.ingressos.ports.out.GatewayPagamentoIndisponivelException;
 import br.com.icb.ingressos.usecase.CredenciaisInvalidasException;
 import br.com.icb.ingressos.usecase.EmailJaCadastradoException;
 import jakarta.validation.ConstraintViolationException;
@@ -156,6 +157,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.warn("Notificação de webhook rejeitada em {}: segredo inválido.", caminho(requisicao));
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErroResponse.de(
                 HttpStatus.UNAUTHORIZED, excecao.getMessage(), caminho(requisicao)));
+    }
+
+    /** Gateway de pagamento fora do ar ou recusando a requisição → 503; a reserva é desfeita. */
+    @ExceptionHandler(GatewayPagamentoIndisponivelException.class)
+    public ResponseEntity<ErroResponse> tratarGatewayIndisponivel(GatewayPagamentoIndisponivelException excecao,
+                                                                  WebRequest requisicao) {
+        log.error("Gateway de pagamento indisponível em {}: {}", caminho(requisicao), excecao.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(ErroResponse.de(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Não foi possível iniciar o pagamento agora. Tente de novo em instantes.",
+                caminho(requisicao)));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

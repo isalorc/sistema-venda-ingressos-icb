@@ -52,7 +52,7 @@ public class ListarEventosDisponiveisService implements ListarEventosDisponiveis
 
     private Optional<EventoDisponivel> resumirSeVendendo(Evento evento, LocalDateTime agora) {
         var classificacao = ClassificacaoDeLotes.de(
-                loteRepository.listarPorEvento(evento.getId()), agora);
+                evento, loteRepository.listarPorEvento(evento.getId()), agora);
 
         if (classificacao.statusVendas() == StatusVendas.ENCERRADA) {
             return Optional.empty();

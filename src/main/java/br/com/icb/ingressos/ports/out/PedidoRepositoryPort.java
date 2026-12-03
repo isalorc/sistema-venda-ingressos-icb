@@ -29,4 +29,7 @@ public interface PedidoRepositoryPort {
     List<Pedido> listarPorUsuario(Long usuarioId);
 
     List<Pedido> listarPendentesCriadosAntesDe(LocalDateTime limite);
+
+    /** Pedidos de qualquer status criados a partir de {@code inicio} (inclusive). Base do painel (RF-35). */
+    List<Pedido> listarCriadosDesde(LocalDateTime inicio);
 }

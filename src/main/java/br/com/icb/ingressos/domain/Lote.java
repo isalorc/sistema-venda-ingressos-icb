@@ -83,6 +83,25 @@ public class Lote {
                 quantidadeDisponivel + acrescimo, inicioVendas, fimVendas);
     }
 
+    /**
+     * Encerra as vendas do lote agora, mesmo com estoque: o próximo da fila assume.
+     * Reservas e vendas já feitas não mudam.
+     */
+    public Lote encerrado(LocalDateTime referencia) {
+        if (!vendasIniciadas(referencia)) {
+            throw new TransicaoInvalidaException("As vendas deste lote ainda não começaram.");
+        }
+        if (!vendasNaoEncerradas(referencia)) {
+            throw new TransicaoInvalidaException("As vendas deste lote já foram encerradas.");
+        }
+        // fimVendas ainda vende no próprio instante; um segundo antes já vale nesta consulta.
+        var fim = referencia.minusSeconds(1);
+        if (inicioVendas != null && fim.isBefore(inicioVendas)) {
+            fim = inicioVendas;
+        }
+        return new Lote(id, eventoId, nome, preco, quantidadeTotal, quantidadeDisponivel, inicioVendas, fim);
+    }
+
     public void reservarUnidade() {
         if (quantidadeDisponivel == 0) {
             throw new IngressoEsgotadoException(id);

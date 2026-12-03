@@ -42,4 +42,10 @@ class PedidoRepositoryJpa implements PedidoRepositoryPort {
         return repository.findByStatusAndDataPedidoBefore(StatusPedido.PENDENTE, limite)
                 .stream().map(PedidoJpa::paraDominio).toList();
     }
+
+    @Override
+    public List<Pedido> listarCriadosDesde(LocalDateTime inicio) {
+        return repository.findByDataPedidoGreaterThanEqual(inicio)
+                .stream().map(PedidoJpa::paraDominio).toList();
+    }
 }

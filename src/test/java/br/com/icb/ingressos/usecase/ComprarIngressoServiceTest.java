@@ -327,4 +327,16 @@ class ComprarIngressoServiceTest {
                 .isThrownBy(() -> service.comprar(comando("Maria")))
                 .withMessageContaining("ainda não está disponível");
     }
+
+    @Test
+    void eventoQueJaOcorreuRecusaACompraMesmoComEstoque() {
+        stubCliente();
+        when(eventoRepository.buscarPorId(EVENTO_ID)).thenReturn(Optional.of(
+                Evento.reconstituir(EVENTO_ID, "Congresso", null, AGORA.minusDays(1))));
+        when(loteRepository.buscarPorIdComBloqueio(LOTE_ID)).thenReturn(Optional.of(loteComEstoque(100)));
+
+        assertThatExceptionOfType(LoteIndisponivelException.class)
+                .isThrownBy(() -> service.comprar(comando("Maria")));
+        verify(pedidoRepository, never()).salvar(any());
+    }
 }
