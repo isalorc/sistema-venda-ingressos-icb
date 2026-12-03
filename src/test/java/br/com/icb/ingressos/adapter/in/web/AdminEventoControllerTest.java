@@ -127,6 +127,16 @@ class AdminEventoControllerTest {
     }
 
     @Test
+    void encerrarLoteDevolveODetalheDoEvento() throws Exception {
+        when(consultarEvento.consultar(1L)).thenReturn(detalhe());
+
+        mockMvc.perform(post("/api/admin/eventos/1/lotes/10/encerramento"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1));
+        verify(gerenciarLote).encerrar(1L, 10L);
+    }
+
+    @Test
     void excluirLoteRetorna204() throws Exception {
         mockMvc.perform(delete("/api/admin/eventos/1/lotes/10"))
                 .andExpect(status().isNoContent());

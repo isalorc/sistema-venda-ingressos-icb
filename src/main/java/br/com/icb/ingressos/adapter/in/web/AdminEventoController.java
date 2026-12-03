@@ -128,6 +128,13 @@ public class AdminEventoController {
         return EventoDetalheResponse.de(consultarEvento.consultar(eventoId));
     }
 
+    @PostMapping("/{eventoId}/lotes/{loteId}/encerramento")
+    @Operation(summary = "Encerra as vendas de um lote agora (o próximo da fila assume)")
+    public EventoDetalheResponse encerrarLote(@PathVariable Long eventoId, @PathVariable Long loteId) {
+        gerenciarLote.encerrar(eventoId, loteId);
+        return EventoDetalheResponse.de(consultarEvento.consultar(eventoId));
+    }
+
     @DeleteMapping("/{eventoId}/lotes/{loteId}")
     @Operation(summary = "Exclui um lote (só sem ingresso vendido ou reservado)")
     public ResponseEntity<Void> excluirLote(@PathVariable Long eventoId, @PathVariable Long loteId) {

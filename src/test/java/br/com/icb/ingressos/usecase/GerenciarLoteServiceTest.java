@@ -24,9 +24,12 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import br.com.icb.ingressos.domain.ClassificacaoDeLotes;
 import br.com.icb.ingressos.domain.Evento;
 import br.com.icb.ingressos.domain.Ingresso;
 import br.com.icb.ingressos.domain.Lote;
+import br.com.icb.ingressos.domain.enums.StatusLote;
+import br.com.icb.ingressos.domain.exception.RecursoNaoEncontradoException;
 import br.com.icb.ingressos.domain.exception.TransicaoInvalidaException;
 import br.com.icb.ingressos.ports.in.GerenciarLoteUseCase.DadosDoLote;
 import br.com.icb.ingressos.ports.out.EventoRepositoryPort;
@@ -126,5 +129,42 @@ class GerenciarLoteServiceTest {
                 .isThrownBy(() -> service.excluir(1L, 10L));
 
         verify(loteRepository, never()).excluir(any());
+    }
+
+    @Test
+    void encerrarLoteFazOProximoAssumirSemMexerNoEstoque() {
+        var primeiro = Lote.reconstituir(10L, 1L, "1º Lote", new BigDecimal("60.00"), 100, 40);
+        var segundo = Lote.reconstituir(11L, 1L, "2º Lote", new BigDecimal("80.00"), 100, 100);
+        when(loteRepository.buscarPorIdComBloqueio(10L)).thenReturn(Optional.of(primeiro));
+
+        service.encerrar(1L, 10L);
+
+        var salvo = ArgumentCaptor.forClass(Lote.class);
+        verify(loteRepository).salvar(salvo.capture());
+        assertThat(salvo.getValue().getQuantidadeDisponivel()).isEqualTo(40);
+        var classificacao = ClassificacaoDeLotes.de(Evento.reconstituir(1L, "Congresso", null, DATA),
+                List.of(salvo.getValue(), segundo), AGORA);
+        assertThat(classificacao.statusDe(10L)).isEqualTo(StatusLote.ENCERRADO);
+        assertThat(classificacao.ativoEh(11L)).isTrue();
+    }
+
+    @Test
+    void naoEncerraLoteAgendadoNemJaEncerrado() {
+        when(loteRepository.buscarPorIdComBloqueio(10L)).thenReturn(Optional.of(Lote.reconstituir(
+                10L, 1L, "Inteira", new BigDecimal("60.00"), 100, 100, AGORA.plusDays(1), null)));
+        when(loteRepository.buscarPorIdComBloqueio(11L)).thenReturn(Optional.of(Lote.reconstituir(
+                11L, 1L, "Inteira", new BigDecimal("60.00"), 100, 100, null, AGORA.minusDays(1))));
+
+        assertThatExceptionOfType(TransicaoInvalidaException.class).isThrownBy(() -> service.encerrar(1L, 10L));
+        assertThatExceptionOfType(TransicaoInvalidaException.class).isThrownBy(() -> service.encerrar(1L, 11L));
+        verify(loteRepository, never()).salvar(any());
+    }
+
+    @Test
+    void encerrarLoteDeOutroEventoLanca404() {
+        when(loteRepository.buscarPorIdComBloqueio(10L)).thenReturn(Optional.of(
+                Lote.reconstituir(10L, 2L, "Inteira", new BigDecimal("60.00"), 100, 40)));
+
+        assertThatExceptionOfType(RecursoNaoEncontradoException.class).isThrownBy(() -> service.encerrar(1L, 10L));
     }
 }

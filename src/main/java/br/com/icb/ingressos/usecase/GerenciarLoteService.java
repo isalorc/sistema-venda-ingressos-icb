@@ -68,6 +68,16 @@ public class GerenciarLoteService implements GerenciarLoteUseCase {
         }
     }
 
+    /** Com a mesma trava da compra (RNF-07): salvar o lote não pode desfazer uma reserva simultânea. */
+    @Override
+    @Transactional
+    public void encerrar(Long eventoId, Long loteId) {
+        var lote = loteRepository.buscarPorIdComBloqueio(loteId)
+                .filter(encontrado -> encontrado.getEventoId().equals(eventoId))
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Lote", loteId));
+        loteRepository.salvar(lote.encerrado(LocalDateTime.now(clock)));
+    }
+
     @Override
     @Transactional
     public void excluir(Long eventoId, Long loteId) {

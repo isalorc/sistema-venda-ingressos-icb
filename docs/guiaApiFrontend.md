@@ -639,6 +639,14 @@ Substitui os dados editáveis do lote.
 **200** com o evento no shape do detalhe.
 **404** evento/lote inexistente · **409** evento cancelado **ou** tentou reduzir `quantidadeTotal` · **422** janela inconsistente.
 
+### `POST /api/admin/eventos/{eventoId}/lotes/{loteId}/encerramento` *(requer token)*
+
+Encerra as vendas do lote **na hora**, mesmo com ingresso sobrando (preenche
+`fimVendas`). O próximo lote da fila assume. Reservas e vendas já feitas não mudam.
+Sem corpo. Para reabrir, edite o lote e limpe o `fimVendas`.
+
+**200** com o evento no shape do detalhe · **404** inexistente · **409** lote agendado ou já encerrado.
+
 ### `DELETE /api/admin/eventos/{eventoId}/lotes/{loteId}` *(requer token)*
 
 Apaga o lote e seus ingressos. Permitida **só se nenhum ingresso do lote está

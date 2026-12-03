@@ -20,6 +20,15 @@ public interface GerenciarLoteUseCase {
     void editar(Long eventoId, Long loteId, DadosDoLote dados);
 
     /**
+     * Encerra as vendas do lote na hora, mesmo com ingresso sobrando. O próximo
+     * lote da fila passa a vender ({@code docs/viradaDeLote.md}).
+     *
+     * @throws br.com.icb.ingressos.domain.exception.RecursoNaoEncontradoException se o lote não existir no evento
+     * @throws br.com.icb.ingressos.domain.exception.TransicaoInvalidaException se o lote ainda não abriu ou já encerrou
+     */
+    void encerrar(Long eventoId, Long loteId);
+
+    /**
      * Exclui o lote e seus ingressos em cascata.
      *
      * @throws br.com.icb.ingressos.domain.exception.TransicaoInvalidaException
