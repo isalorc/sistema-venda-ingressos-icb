@@ -137,7 +137,7 @@ class AdminEventoControllerTest {
     void cadastrarEventoRetorna201ComIdELocation() throws Exception {
         when(cadastrarEvento.cadastrar(any())).thenReturn(7L);
         var corpo = """
-                { "nome": "Congresso", "descricao": "d", "dataHora": "2026-12-01T20:00:00" }""";
+                { "nome": "Congresso", "descricao": "d", "dataHora": "2099-12-01T20:00:00" }""";
 
         mockMvc.perform(post("/api/admin/eventos").contentType(MediaType.APPLICATION_JSON).content(corpo))
                 .andExpect(status().isCreated())
