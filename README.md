@@ -95,6 +95,17 @@ curl http://localhost:8080/actuator/health   # {"status":"UP"}
 curl http://localhost:8080/rota-inexistente  # 404 no formato ErroResponse padrão
 ```
 
+### Pagamento (Mercado Pago)
+
+Com um Access Token configurado, as compras usam o **Checkout Pro** do Mercado
+Pago; sem token, um gateway *fake*. O token nunca é versionado:
+
+- perfil `local`: `app.mercadopago.access-token` em `application-local.yml` (fora do git);
+- demais perfis: variável de ambiente `MERCADOPAGO_ACCESS_TOKEN`.
+
+O backend consulta o Mercado Pago a cada 10 s (`app.pagamento.intervalo-verificacao`)
+e confirma os pedidos pagos, então funciona em `localhost`, sem webhook.
+
 ## Tecnologias
 
 - Java 17, Maven 3.9+

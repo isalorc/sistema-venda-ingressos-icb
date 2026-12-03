@@ -294,7 +294,8 @@ pedido/pagamento pendentes e devolve os dados de pagamento. A reserva expira em
 
 - `valorTotal` = preço do lote × quantidade de participantes.
 - `qrCodePix` vem preenchido só para `PIX`; para `CARTAO` é `null`.
-- `urlPagamento` sempre vem, mas hoje é **sintética** (gateway fake) — ver [§9](#9-lacunas-conhecidas).
+- `urlPagamento` sempre vem. Com o Mercado Pago, `qrCodePix` é `null` e o PIX também é pago pela `urlPagamento`. Os valores acima são do gateway fake — ver [§9](#9-lacunas-conhecidas).
+- **503** quando o gateway não responde: a reserva é desfeita e o cliente pode tentar de novo.
 - **O `loteId` tem de ser o lote à venda (`A_VENDA`).** Comprar de lote agendado,
   encerrado ou na fila → `409`.
 - O limite de 5 por pedido é configurável no backend
@@ -737,11 +738,13 @@ sabendo disso.
 - **Retomar o pagamento.** O detalhe do pedido não devolve de novo
   `urlPagamento`/`qrCodePix`; se o cliente sair da tela de pagamento, o pedido
   pendente expira em 15 min e ele compra de novo.
-- **Gateway de pagamento é fake.** `urlPagamento`
-  (`https://pagamento.fake/checkout/...`) e `qrCodePix` (`00020126FAKE-PIX-...`)
-  são sintéticos — não abrem checkout real nem geram PIX pagável. A integração
-  com o Mercado Pago (sandbox) é o **último** passo do backend. Construa a tela
-  de pagamento com placeholders realistas; a forma da resposta não deve mudar.
+- **Gateway de pagamento: Mercado Pago em modo de teste, ou fake.** Com
+  `app.mercadopago.access-token` preenchido, `urlPagamento` abre o Checkout Pro do
+  Mercado Pago (cartão ou PIX) e `qrCodePix` vem `null`. O backend consulta o
+  Mercado Pago a cada 10 s e confirma o pedido sozinho (RF-37). Sem token, o
+  gateway é fake: `urlPagamento` e `qrCodePix` são sintéticos e a aprovação depende
+  de chamar o webhook à mão. O webhook no formato do Mercado Pago ainda não existe:
+  exige endereço público.
 - **E-mail é um stub.** O envio do ingresso/QR por e-mail só grava um log no
   servidor — o cliente não recebe nada. Não prometa o e-mail como canal único
   no texto da UI ainda.

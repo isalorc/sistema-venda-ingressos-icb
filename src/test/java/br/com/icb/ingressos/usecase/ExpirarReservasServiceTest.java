@@ -29,6 +29,8 @@ import br.com.icb.ingressos.domain.enums.MetodoPagamento;
 import br.com.icb.ingressos.domain.enums.StatusIngresso;
 import br.com.icb.ingressos.domain.enums.StatusPagamento;
 import br.com.icb.ingressos.domain.enums.StatusPedido;
+import br.com.icb.ingressos.ports.out.GatewayPagamentoIndisponivelException;
+import br.com.icb.ingressos.ports.out.GatewayPagamentoPort;
 import br.com.icb.ingressos.ports.out.IngressoRepositoryPort;
 import br.com.icb.ingressos.ports.out.LoteRepositoryPort;
 import br.com.icb.ingressos.ports.out.PagamentoRepositoryPort;
@@ -46,6 +48,7 @@ class ExpirarReservasServiceTest {
     @Mock private IngressoRepositoryPort ingressoRepository;
     @Mock private LoteRepositoryPort loteRepository;
     @Mock private PagamentoRepositoryPort pagamentoRepository;
+    @Mock private GatewayPagamentoPort gatewayPagamento;
 
     private ExpirarReservasService service;
 
@@ -53,7 +56,7 @@ class ExpirarReservasServiceTest {
     void setUp() {
         var clock = Clock.fixed(Instant.parse("2026-08-30T12:00:00Z"), ZoneOffset.UTC);
         service = new ExpirarReservasService(pedidoRepository, ingressoRepository, loteRepository,
-                pagamentoRepository, clock, Duration.ofMinutes(15));
+                pagamentoRepository, gatewayPagamento, clock, Duration.ofMinutes(15));
     }
 
     private static Pedido pedidoPendenteCriadoEm(LocalDateTime data) {
@@ -79,6 +82,35 @@ class ExpirarReservasServiceTest {
         assertThat(ingresso.getStatus()).isEqualTo(StatusIngresso.DISPONIVEL);
         assertThat(lote.getQuantidadeDisponivel()).isEqualTo(100);
         assertThat(pagamento.getStatus()).isEqualTo(StatusPagamento.CANCELADO);
+    }
+
+    private Pedido stubPedidoVencidoComCobranca() {
+        var pedido = pedidoPendenteCriadoEm(LocalDateTime.of(2026, 8, 30, 11, 40));
+        when(pedidoRepository.listarPendentesCriadosAntesDe(any())).thenReturn(List.of(pedido));
+        when(pagamentoRepository.buscarPorPedido(PEDIDO_ID)).thenReturn(Optional.of(
+                Pagamento.reconstituir(3L, PEDIDO_ID, null, PRECO, MetodoPagamento.PIX,
+                        StatusPagamento.PENDENTE, "mp-cobranca-123")));
+        return pedido;
+    }
+
+    @Test
+    void naoExpiraReservaPagaNoUltimoInstante() {
+        var pedido = stubPedidoVencidoComCobranca();
+        when(gatewayPagamento.cobrancaPaga("mp-cobranca-123")).thenReturn(true);
+
+        assertThat(service.expirarReservasVencidas()).isZero();
+        assertThat(pedido.getStatus()).isEqualTo(StatusPedido.PENDENTE);
+        verifyNoInteractions(ingressoRepository, loteRepository);
+    }
+
+    @Test
+    void naoExpiraQuandoNaoConsegueConferirOPagamento() {
+        var pedido = stubPedidoVencidoComCobranca();
+        when(gatewayPagamento.cobrancaPaga("mp-cobranca-123"))
+                .thenThrow(new GatewayPagamentoIndisponivelException("fora do ar", null));
+
+        assertThat(service.expirarReservasVencidas()).isZero();
+        assertThat(pedido.getStatus()).isEqualTo(StatusPedido.PENDENTE);
     }
 
     @Test

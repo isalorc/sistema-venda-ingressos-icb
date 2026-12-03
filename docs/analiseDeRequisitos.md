@@ -85,6 +85,7 @@ Escopo do MVP (abordagem incremental — ver `regrasDeNegocio.md`):
 | **RF-14** | Ao confirmar pagamento **recusado**, o sistema deve liberar a reserva do ingresso e repor a quantidade disponível do lote. | M | RN |
 | **RF-15** | Após a venda confirmada, o sistema deve enviar o ingresso (com QR) ao Cliente por **e-mail**. | S | RN-4 |
 | **RF-16** | O sistema deve validar a autenticidade da notificação recebida no webhook (assinatura/segredo). | M | Segurança |
+| **RF-37** | O sistema deve **consultar o gateway** periodicamente e confirmar os pagamentos aprovados, sem depender só do webhook. Antes de expirar uma reserva, deve conferir se ela não foi paga. | M | UC8 / RNF-09 |
 
 ### 2.4. Expiração de reservas
 

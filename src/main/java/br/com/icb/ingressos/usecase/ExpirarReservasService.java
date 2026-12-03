@@ -14,6 +14,7 @@ import br.com.icb.ingressos.domain.Pedido;
 import br.com.icb.ingressos.domain.enums.StatusPagamento;
 import br.com.icb.ingressos.domain.exception.RecursoNaoEncontradoException;
 import br.com.icb.ingressos.ports.in.ExpirarReservasUseCase;
+import br.com.icb.ingressos.ports.out.GatewayPagamentoPort;
 import br.com.icb.ingressos.ports.out.IngressoRepositoryPort;
 import br.com.icb.ingressos.ports.out.LoteRepositoryPort;
 import br.com.icb.ingressos.ports.out.PagamentoRepositoryPort;
@@ -26,6 +27,10 @@ import br.com.icb.ingressos.ports.out.PedidoRepositoryPort;
  * {@code PENDENTE} criado há mais tempo que {@code app.reserva.ttl} (15 min por
  * padrão): {@code Pedido} &rarr; EXPIRADO, o ingresso volta a {@code DISPONIVEL},
  * o estoque do lote é reposto e o pagamento pendente é cancelado.
+ *
+ * <p>Antes de expirar, confere no gateway se a cobrança não foi paga no último
+ * instante. Se foi, ou se não deu para conferir, a reserva é mantida: revender o
+ * lugar de quem pagou é pior do que segurá-lo mais um pouco.
  */
 @Service
 public class ExpirarReservasService implements ExpirarReservasUseCase {
@@ -36,6 +41,7 @@ public class ExpirarReservasService implements ExpirarReservasUseCase {
     private final IngressoRepositoryPort ingressoRepository;
     private final LoteRepositoryPort loteRepository;
     private final PagamentoRepositoryPort pagamentoRepository;
+    private final GatewayPagamentoPort gatewayPagamento;
     private final Clock clock;
     private final Duration ttlReserva;
 
@@ -43,12 +49,14 @@ public class ExpirarReservasService implements ExpirarReservasUseCase {
                                   IngressoRepositoryPort ingressoRepository,
                                   LoteRepositoryPort loteRepository,
                                   PagamentoRepositoryPort pagamentoRepository,
+                                  GatewayPagamentoPort gatewayPagamento,
                                   Clock clock,
                                   @Value("${app.reserva.ttl}") Duration ttlReserva) {
         this.pedidoRepository = pedidoRepository;
         this.ingressoRepository = ingressoRepository;
         this.loteRepository = loteRepository;
         this.pagamentoRepository = pagamentoRepository;
+        this.gatewayPagamento = gatewayPagamento;
         this.clock = clock;
         this.ttlReserva = ttlReserva;
     }
@@ -57,7 +65,9 @@ public class ExpirarReservasService implements ExpirarReservasUseCase {
     @Transactional
     public int expirarReservasVencidas() {
         var limite = LocalDateTime.now(clock).minus(ttlReserva);
-        var vencidos = pedidoRepository.listarPendentesCriadosAntesDe(limite);
+        var vencidos = pedidoRepository.listarPendentesCriadosAntesDe(limite).stream()
+                .filter(this::podeExpirar)
+                .toList();
 
         for (var pedido : vencidos) {
             expirar(pedido);
@@ -67,6 +77,19 @@ public class ExpirarReservasService implements ExpirarReservasUseCase {
             log.info("{} reserva(s) expirada(s) (limite {}).", vencidos.size(), limite);
         }
         return vencidos.size();
+    }
+
+    private boolean podeExpirar(Pedido pedido) {
+        var referencia = pagamentoRepository.buscarPorPedido(pedido.getId())
+                .filter(pagamento -> pagamento.getStatus() == StatusPagamento.PENDENTE)
+                .map(pagamento -> pagamento.getReferenciaGateway());
+        try {
+            return referencia.isEmpty() || !gatewayPagamento.cobrancaPaga(referencia.get());
+        } catch (RuntimeException excecao) {
+            log.warn("Reserva do pedido {} mantida: não deu para conferir o pagamento no gateway. {}",
+                    pedido.getId(), excecao.getMessage());
+            return false;
+        }
     }
 
     private void expirar(Pedido pedido) {
